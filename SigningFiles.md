@@ -1,10 +1,10 @@
 Signing Files
--------------
+=============
 
 JPGPJ will automatically sign messages when encrypting, signing each message with each secret key on the `Encryptor` object's key ring (for secret keys that have a passphrase set) -- see [[EncryptingFiles]] for basic encryption and signing usage.
 
 Signing Without Encryption
-==========================
+--------------------------
 
 When encrypting a message, an `Encryptor` will sign the message content with each key on its ring that has a subkey with the `forSigning` flag set to true (and its passphrase supplied), and encrypt the message for each key on its ring that has a subkey with the `forEncryption` flag set to true. By default, all the secret keys on the `Encrytor` object's ring are flagged as both `forSigning` and `forEncryption`, and all the public keys on the `Encryptor` object's ring are flagged as `forEncryption`.
 
@@ -53,17 +53,17 @@ gpg --sign --encrypt --local-user alice --recipient bob \
 See [[KeyRings#Setting Usage Flags]] for further details on subkey usage flags.
 
 Detached Signatures
-===================
+-------------------
 
 JPGPJ does not support detached signatures (signed messages that do not embed the signed content within the message itself).
 
 Clear Signing
-=============
+-------------
 
 JPGPJ does not support clear signing (a simplified sign-only message format, particularly useful for email).
 
 Supported Signing Algorithms
-============================
+----------------------------
 
 By default JPGPJ will sign messages using the `SHA256` hashing algorithm. You can configure this via the `signingAlgorithm` property of an `Encryptor`, like so:
 ```java

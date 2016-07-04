@@ -1,5 +1,5 @@
 Multi Threading
----------------
+===============
 
 Instances of `Encryptor` and `Decryptor` and safe for use by multiple threads to use at once to encrypt or decrypt messages -- as long as you don't change any of the instances configuration settings (including adding or removing keys to the instance's keyring, or modifying the properties of keys or subkeys). Use a different instance for each thread if you may modify the instance's properties.
 

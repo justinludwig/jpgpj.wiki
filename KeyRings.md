@@ -1,5 +1,5 @@
 Key Rings
----------
+=========
 
 A `Ring` in JPGPJ is a collection of keys -- essentially equivalent to a GnuPG "keyring" (ie what you see when you run the `gpg --list-keys` command).
 
@@ -12,7 +12,7 @@ When a key includes only the public part of its public-key pairs, we'll call it 
 JPGPJ does not support creating, modifying, or certifying keys (although the underlying Bouncy Castle implementation does). JPGPJ only supports using keys for encrypting, decrypting, signing, and verifying messages.
 
 Importing From GnuPG
-====================
+--------------------
 
 See [[CreatingKeys]] for how to create a key with GnuPG.
 
@@ -153,7 +153,7 @@ ring.load(new File("/path/to/carol.asc"));
 ```
 
 Setting Passphrases
-===================
+-------------------
 
 To use a secret key to sign a message when encrypting it, or to decrypt a message, you must supply its passphrase. The secret key material will be decrypted on the fly with the passphrase as its needed (so if it's never used, it will never be decrypted). However, once decrypted, the secret key material will be sitting around in memory until it gets garbage-collected by the JVM and overwritten by something else (so, potentially it may exist in memory for a very long time). Similarly, the passphrase you've supplied will sit in memory until the key associated with it is garbage-collected by the JVM and overwritten by something else. Neither the decrypted key nor the passphrase will be written to disk -- unless they're sent to swap by the OS.
 
@@ -178,7 +178,7 @@ Key alice = new Key(new File("/path/to/alice.asc"), "password123");
 ```
 
 Setting Usage Flags
-===================
+-------------------
 
 When loading a key, JPGPJ will read each subkey's usage flags and apply them to the `forSigning`, `forVerification`, `forEncryption`, and `forDecryption` fields of the `Subkey` object. Signing subkeys that include both the public and private parts of the key pair will be flagged as both `forSigning` and `forVerification`; whereas signing subkeys that include only the public part will be flagged as `forVerification` only. Similarly, encryption subkeys that include both the public and private parts will be flagged as both `forEncryption` and `forDecryption`; whereas encryption subkeys that include only the public part will be flagged as `forEncryption` only.
 
@@ -235,7 +235,7 @@ new Decryptor(ring).decrypt(
 ```
 
 Supported Key Types
-===================
+-------------------
 
 Bouncy Castle, and therefore JPGPJ, supports the public-key algorithms specified in RFC 4880:
 * RSA

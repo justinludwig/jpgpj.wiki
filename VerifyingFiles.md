@@ -1,10 +1,10 @@
 Verifying Files
----------------
+===============
 
 JPGPJ automatically attempts to verify the signature of messages with the keys on the `Decryptor` object's key ring, and raise a `VerificationException` if a message is not signed or if its signature cannot be verified with at least one key. See [[DecryptingFiles]] for basic decryption and verification usage.
 
 Verification Without Decryption
-===============================
+-------------------------------
 
 If a message has been signed but not encrypted, the `Decryptor.decrypt()` method will simply attempt to verify that the message was correctly signed with at least one of the keys on its ring with a subkey flagged as `forVerification`. By default, all the keys on a `Decryptor` object's ring are flagged as `forVerification`. If a message was encrypted, it cannot be verified without also decrypting it (if you want to simply verify the signature of an encrypted message, you just decrypt it and ignore the decrypted content).
 
@@ -49,17 +49,17 @@ decryptor.decrypt(
 See [[KeyRings#Setting Usage Flags]] for further details on subkey usage flags.
 
 Detached Signatures
-===================
+-------------------
 
 JPGPJ does not support verifying detached signatures (signed messages that do not embed the signed content within the message itself).
 
 Clear Signing
-=============
+-------------
 
 JPGPJ does not support verifying clear-signed messages (a simplified sign-only message format, particularly useful for email).
 
 Supported Verification Algorithms
-=================================
+---------------------------------
 
 JPGPJ can handle signatures made with any of the hashing algorithms specified in RFC 4880:
 * MD5

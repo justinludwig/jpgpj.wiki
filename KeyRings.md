@@ -18,7 +18,7 @@ See [[CreatingKeys]] for how to create a key with GnuPG.
 
 ### A simple public key file
 
-If you have a key in your default GnuPG keyring for a user "Alice <alice@example.com>", you can export the public parts with this command:
+If you have a key in your default GnuPG keyring for a user `Alice <alice@example.com>`, you can export the public parts with this command:
 ```shell
 gpg --export alice > /path/to/alice-pub.gpg
 ```
@@ -45,7 +45,7 @@ Key alice = new Key(new File("/path/to/alice-pub.asc"));
 You can also load a `Key` from a raw input stream, like if you downloaded it from the web:
 ```java
 Key alice;
-InputStream in = new URL('https://example.com/alice.gpg").connect();
+InputStream in = new URL("https://example.com/alice.gpg").connect();
 try {
     alice = new Key(in);
 } finally {
@@ -84,7 +84,7 @@ ring.load(new File("/path/to/alice-pub.asc"));
 
 ### A simple secret key file
 
-If you have a key in your default GnuPG keyring for a user "Bob <bob@example.com>", you can export both the public and private parts with this command:
+If you have a key in your default GnuPG keyring for a user `Bob <bob@example.com>`, you can export both the public and private parts with this command:
 ```shell
 gpg --export-secret-keys bob > /path/to/bob.gpg
 ```

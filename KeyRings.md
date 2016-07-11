@@ -35,7 +35,7 @@ You can also export the key in ASCII Armor format (base64-encoded plain text, in
 gpg --armor --export alice > /path/to/alice-pub.asc
 ```
 
-JPGPJ can load ASCII Armored keys the same way (using the underlying Bouncy Castle implementation, it can automatically detect the format, so the extension of the file doesn't matter -- it could be `alice-pub.asc` or `alice-pub.gpg` or `alice-pub.txt` or just `alice-pub`, etc):
+JPGPJ can load ASCII-Armored keys the same way (using the underlying Bouncy Castle implementation, it can automatically detect the format, so the extension of the file doesn't matter -- it could be `alice-pub.asc` or `alice-pub.gpg` or `alice-pub.txt` or just `alice-pub`, etc):
 ```java
 Key alice = new Key(new File("/path/to/alice-pub.asc"));
 ```
@@ -55,7 +55,7 @@ try {
 
 ### An ASCII-Armored string
 
-Or load a `Key` from an ASCCI Armor string, like if you embedded it in some code:
+Or load a `Key` from an ASCII-Armored string, like if you embedded it in some code:
 ```java
 String aliceArmored = "" +
 "-----BEGIN PGP PUBLIC KEY BLOCK-----" +

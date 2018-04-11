@@ -20,7 +20,7 @@ If you attempt to decrypt a message that was not encrypted for a secret key on t
 Decrypting Files
 ----------------
 
-You can decrypt a file by supplying the existing "cihpertext" (encrypted) version of the file as one `java.io.File` object, and the desired location of the "plaintext" (decrypted) version of the file as a second `java.io.File` object. If the second file already exists, it will be overwritten (and you'll get an `IOException` if you try to use the same location for both the plaintext and ciphertext files). For example, this decrypts "path/to/ciphertext.txt.gpg" to "path/to/plaintext.txt":
+You can decrypt a file by supplying the existing "ciphertext" (encrypted) version of the file as one `java.io.File` object, and the desired location of the "plaintext" (decrypted) version of the file as a second `java.io.File` object. If the second file already exists, it will be overwritten (and you'll get an `IOException` if you try to use the same location for both the plaintext and ciphertext files). For example, this decrypts "path/to/ciphertext.txt.gpg" to "path/to/plaintext.txt":
 ```java
 decryptor.decrypt(
     new File("path/to/ciphertext.txt.gpg"),

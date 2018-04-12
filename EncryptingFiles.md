@@ -241,10 +241,12 @@ You can use any of the encryption algorithms specified in RFC 4880:
 * TripleDES
 * CAST5
 * Blowfish
-* Reserved5
-* Reserved6
 * AES128
 * AES192
 * AES256
 * Twofish
 
+Plus the Camellia family (RFC 5581):
+* Camellia128
+* Camellia192
+* Camellia256

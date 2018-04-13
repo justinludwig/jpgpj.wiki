@@ -15,7 +15,7 @@ Decryptor decryptor = new Decryptor(
 
 Note that you need to first [[supply the passphrase|KeyRings#Setting Passphrases]] for a secret key before using it to sign or decrypt a message. In the above example, the passphrase `password123` was supplied to the `Key` constructor for Alice's key (which will be used as the passphrase for all of that key's subkeys).
 
-If you attempt to decrypt a message that was not encrypted for a secret key on the `Decryptor` object's ring (or is on the ring, but without a passphrase supplied or not flagged as `forVerification`), a `DecryptionException` will be raised with an exception message "no suitable decryption key found".
+If you attempt to decrypt a message that was not encrypted for a secret key on the `Decryptor` object's ring (or is on the ring, but without a passphrase supplied or not flagged as `forDecryption`), a `DecryptionException` will be raised with an exception message "no suitable decryption key found".
 
 Decrypting Files
 ----------------
@@ -194,3 +194,97 @@ Plus the Camellia family (RFC 5581):
 * Camellia128
 * Camellia192
 * Camellia256
+
+Decryption Errors
+-----------------
+
+JPGPJ may fail to decrypt a PGP message for a variety of reasons. Here are some common errors you may see:
+
+### DecryptionException
+
+JPGPJ will raise a `DecryptionException` with an error message of "no suitable decryption key found" if it fails to decrypt a message for one of the following reasons:
+
+#### Decryption key not on ring
+
+One reason a `DecryptionException` may be raised is that the message was encrypted with a key or keys not on the `Decryptor` ring. When attempting to decrypt a message, JPGPJ will log an `INFO` level message of "not found decryption key [subkey long ID]" for every subkey that could be used to decrypt the message but is not on the `Decryptor` ring. If you see this log message, you need to add one of the missing keys to the `Decryptor` ring in order to decrypt the encrypted message.
+
+#### Passphrase not set on decryption key
+
+Another reason a `DecryptionException` may be raised is that the message was encrypted with a key or keys for which the passphrase has not been set. When attempting to decrypt a message, JPGPJ will log an `INFO` level message of "not using decryption key [subkey flags and short ID]" for every subkey that could be used to decrypt the message but either doesn't have its passphrase set, or isn't flagged for decryption. If you see this log message, make sure you have set a passphrase for the subkey.
+
+See [[KeyRings#Setting Passphrases]] for instructions on how to set the passphrase for a subkey.
+
+#### Decryption subkey not flagged
+
+Another reason a `DecryptionException` may be raised is that the message was encrypted with a subkey not flagged for encryption/decryption usage. When attempting to decrypt a message, JPGPJ will log an `INFO` level message of "not using decryption key [subkey flags and short ID]" for every subkey that could be used to decrypt the message but either doesn't have its passphrase set, or isn't flagged for decryption. If you see this log message, and you have set a passphrase for the subkey, try explicitly setting the `forDecryption` flag on the subkey.
+
+The following example shows how to turn on the `forDecryption` flag for each subkey of Alice's secret key:
+```java
+Decryptor decryptor = new Decryptor(
+    new Key(new File("/path/to/alice-sec.gpg"), "password123"),
+    new Key(new File("/path/to/bob-pub.gpg"))
+);
+for (Key key: decryptor.getRing().findAll("alice"))
+    for (Subkey subkey: key.getSubkeys())
+        subkey.setForDecryption(true);
+decryptor.decrypt(
+    new File("path/to/ciphertext.txt.gpg"),
+    new File("path/to/plaintext.txt")
+);
+```
+
+You normally don't have to manipulate the `forDecryption` subkey flag, but you may have to if an unconventional subkey was used to encrypt the message. See [[KeyRings#Setting Usage Flags]] for further details on subkey usage flags.
+
+#### Symmetric passphrase not set
+
+Another reason a `DecryptionException` may be raised is that the message was encrypted with a passphrase instead of a public key, and no passphrase was set on the `Decryptor`. If this is the case, you won't see any "not found decryption key" or "not using decryption key" log messages from the `Decryptor`. If the message was encrypted with a passphrase instead of a public key, you need to set that passphrase on the `Decryptor` itself in order to decrypt the message.
+
+See [[#Symmetric Decryption]] for instructions on how to set a symmetric passphrase.
+
+### PassphraseException
+
+JPGPJ will raise a `PassphraseException` if it fails to decrypt a message for one of the following reasons:
+
+#### Passphrase incorrect on decryption key
+
+JPGPJ will raise a `PassphraseException` with an error message of "incorrect passphrase for subkey [subkey flags and short ID]" if it tries to decrypt a message with a secret key that has its passphrase set to an incorrect passphrase. If you see this error message, you're using the wrong passphrase for the key.
+
+#### Symmetric passphrase incorrect
+
+JPGPJ will raise a `PassphraseException` with an error message of "incorrect passphrase for symmetric key" if it tries to decrypt a message encrypted with a passphrase, and is using an incorrect passphrase to do so. If you see this error message, you're using the wrong symmetric passphrase.
+
+### VerificationException
+
+JPGPJ will raise a `VerificationException` with an error message of "content not signed with a required key" if it fails to verify a decrypted message for one of the following reasons:
+
+#### Message not signed
+
+One reason a `VerificationException` may be raised is that the message was not signed at all. If the message was not signed at all, you won't see any "not found verification key" or "not using verification key" log messages (see below) from the `Decryptor`.
+
+If message signatures aren't important for your use-case, turn off signature verification as described in the [[#No verification]] section.
+
+#### Verification key not on ring
+
+Another reason a `VerificationException` may be raised is that the message was signed with a key or keys not on the `Decryptor` ring. When attempting to verify a message, JPGPJ will log an `INFO` level message of "not found verification key [subkey long ID]" for every subkey that could be used to verify the message but is not on the `Decryptor` ring. If you see this log message, you need to add one of the missing keys to the `Decryptor` ring in order to verify the encrypted message.
+
+#### Verification subkey not flagged
+
+Another reason a `VerificationException` may be raised is that the message was signed with a subkey not flagged for signing/verification usage. When attempting to verify a message, JPGPJ will log an `INFO` level message of "not using verification key [subkey flags and short ID]" for every subkey that could be used to verify the message but isn't flagged for verification. If you see this log message, make sure you're not explicitly turning off the `forVerification` flag on the subkey.
+
+Normally JPGPJ will automatically turn on the `forVerification` flag for every subkey that you might use for verification, so it's probably the case that you're explicitly turning off the `forVerification` flag for this particular subkey. See the [[#Limiting the verification keys]] section for an example of manipulating the `forVerification` flag of a subkey.
+
+#### Bad message signature
+
+JPGPJ will raise a `VerificationException` with an error message of "bad signature for key [key uid and subkeys]" if it fails to verify a decrypted message because the signature is invalid. This would be the case if the message was tampered with (or it also could be the case that the message was signed incorrectly or in a way incompatible with the current Bouncy Castle PGP implementation).
+
+### PGPException
+
+The above exceptions extend from the Bouncy Castle `PGPException` class. If an error occurs in the low-level mechanics of decrypting a message (like the message has been formatted incorrectly, or is not actually a PGP message), a generic `PGPException` will be raised.
+
+### IOException
+
+JPGPJ will raise an `IOException` if a general I/O error occurs not specific to the decryption process (like the input file does not exist, or the input stream was cut off unexpectedly).
+
+#### Overwriting encrypted file
+
+One reason in particular an `IOException` might be raised is if you try to overwrite the file you're decrypting with the decrypted file. If your use-case calls for decrypting a file "in place", first decrypt the file to a temporary location, and then use the java `File.renameTo()` or `Files.move()` methods to replace the encrypted file with the decrypted version.

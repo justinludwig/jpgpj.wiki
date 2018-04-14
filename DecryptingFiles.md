@@ -13,7 +13,7 @@ Decryptor decryptor = new Decryptor(
 );
 ```
 
-Note that you need to first [[supply the passphrase|KeyRings#Setting Passphrases]] for a secret key before using it to sign or decrypt a message. In the above example, the passphrase `password123` was supplied to the `Key` constructor for Alice's key (which will be used as the passphrase for all of that key's subkeys).
+Note that you need to first [[supply the passphrase|KeyRings#setting-passphrases]] for a secret key before using it to sign or decrypt a message. In the above example, the passphrase `password123` was supplied to the `Key` constructor for Alice's key (which will be used as the passphrase for all of that key's subkeys).
 
 If you attempt to decrypt a message that was not encrypted for a secret key on the `Decryptor` object's ring (or is on the ring, but without a passphrase supplied or not flagged as `forDecryption`), a `DecryptionException` will be raised with an exception message "no suitable decryption key found".
 
@@ -139,7 +139,7 @@ decryptor.decrypt(
 ```
 In the above example, we load Alice's secret key and Bob's public key, and then turn off the `forVerification` flag on Alice's subkeys -- so the `Decryptor` will attempt to decrypt files with Alice's key, and verify that they were signed by Bob. In GnuPG, you might accomplish something similar by limiting the keys in your keystore to only Alice's and Bob's (or specifying a custom keyring with `--no-default-keyring --keyring path/to/keyring.gpg`), and marking Alice's key as never trusted.
 
-See [[KeyRings#Setting Usage Flags]] for further details on subkey usage flags.
+See [[KeyRings#setting-usage-flags]] for further details on subkey usage flags.
 
 Compression Options
 -------------------
@@ -212,7 +212,7 @@ One reason a `DecryptionException` may be raised is that the message was encrypt
 
 Another reason a `DecryptionException` may be raised is that the message was encrypted with a key or keys for which the passphrase has not been set. When attempting to decrypt a message, JPGPJ will log an `INFO` level message of "not using decryption key [subkey flags and short ID]" for every subkey that could be used to decrypt the message but either doesn't have its passphrase set, or isn't flagged for decryption. If you see this log message, make sure you have set a passphrase for the subkey.
 
-See [[KeyRings#Setting Passphrases]] for instructions on how to set the passphrase for a subkey.
+See [[KeyRings#setting-passphrases]] for instructions on how to set the passphrase for a subkey.
 
 #### Decryption subkey not flagged
 
@@ -233,13 +233,13 @@ decryptor.decrypt(
 );
 ```
 
-You normally don't have to manipulate the `forDecryption` subkey flag, but you may have to if an unconventional subkey was used to encrypt the message. See [[KeyRings#Setting Usage Flags]] for further details on subkey usage flags.
+You normally don't have to manipulate the `forDecryption` subkey flag, but you may have to if an unconventional subkey was used to encrypt the message. See [[KeyRings#setting-usage-flags]] for further details on subkey usage flags.
 
 #### Symmetric passphrase not set
 
 Another reason a `DecryptionException` may be raised is that the message was encrypted with a passphrase instead of a public key, and no passphrase was set on the `Decryptor`. If this is the case, you won't see any "not found decryption key" or "not using decryption key" log messages from the `Decryptor`. If the message was encrypted with a passphrase instead of a public key, you need to set that passphrase on the `Decryptor` itself in order to decrypt the message.
 
-See [[#Symmetric Decryption]] for instructions on how to set a symmetric passphrase.
+See [[Symmetric Decryption|DecryptingFiles#symmetric-decryption]] for instructions on how to set a symmetric passphrase.
 
 ### PassphraseException
 
@@ -261,7 +261,7 @@ JPGPJ will raise a `VerificationException` with an error message of "content not
 
 One reason a `VerificationException` may be raised is that the message was not signed at all. If the message was not signed at all, you won't see any "not found verification key" or "not using verification key" log messages (see below) from the `Decryptor`.
 
-If message signatures aren't important for your use-case, turn off signature verification as described in the [[#No verification]] section.
+If message signatures aren't important for your use-case, turn off signature verification as described in the [[No verification|DecryptingFiles#no-verification]] section.
 
 #### Verification key not on ring
 
@@ -271,7 +271,7 @@ Another reason a `VerificationException` may be raised is that the message was s
 
 Another reason a `VerificationException` may be raised is that the message was signed with a subkey not flagged for signing/verification usage. When attempting to verify a message, JPGPJ will log an `INFO` level message of "not using verification key [subkey flags and short ID]" for every subkey that could be used to verify the message but isn't flagged for verification. If you see this log message, make sure you're not explicitly turning off the `forVerification` flag on the subkey.
 
-Normally JPGPJ will automatically turn on the `forVerification` flag for every subkey that you might use for verification, so it's probably the case that you're explicitly turning off the `forVerification` flag for this particular subkey. See the [[#Limiting the verification keys]] section for an example of manipulating the `forVerification` flag of a subkey.
+Normally JPGPJ will automatically turn on the `forVerification` flag for every subkey that you might use for verification, so it's probably the case that you're explicitly turning off the `forVerification` flag for this particular subkey. See the [[Limiting the verification keys|DecryptingFiles#limiting-the-verification keys]] section for an example of manipulating the `forVerification` flag of a subkey.
 
 #### Bad message signature
 

@@ -157,6 +157,8 @@ Setting Passphrases
 
 To use a secret key to sign a message when encrypting it, or to decrypt a message, you must supply its passphrase. The secret key material will be decrypted on the fly with the passphrase as its needed (so if it's never used, it will never be decrypted). However, once decrypted, the secret key material will be sitting around in memory until it gets garbage-collected by the JVM and overwritten by something else (so, potentially it may exist in memory for a very long time). Similarly, the passphrase you've supplied will sit in memory until the key associated with it is garbage-collected by the JVM and overwritten by something else. Neither the decrypted key nor the passphrase will be written to disk -- unless they're sent to swap by the OS.
 
+### On individual subkeys
+
 You can set individual passphrases on individual subkeys like this:
 ```java
 Key alice = new Key(new File("/path/to/alice.asc"));
@@ -167,6 +169,8 @@ for (Subkey subkey : alice.getSubkeys())
         subkey.setPassphrase("correct horse battery staple");
 ```
 
+### On an entire key
+
 Or if all subkeys of a key use the same passphrase (which is the usual case), you can set them all at once via the `Key` object, like this:
 ```java
 Key alice = new Key(new File("/path/to/alice.asc"));
@@ -175,6 +179,29 @@ alice.setPassphrase("password123");
 Or when loading the `Key` like this:
 ```java
 Key alice = new Key(new File("/path/to/alice.asc"), "password123");
+```
+
+### No passphrase
+
+Or to indicate that the secret key is not encrypted with a passphrase, you can flag that on individual subkeys, like this:
+```java
+Key alice = new Key(new File("/path/to/alice.asc"));
+for (Subkey subkey : alice.getSubkeys())
+    if (subkey.matches("A123B456"))
+        subkey.setNoPassphrase(true);
+    else if (subkey.matches("C789DEF0"))
+        subkey.setPassphrase("correct horse battery staple");
+```
+
+Or the entire key like this:
+```java
+Key alice = new Key(new File("/path/to/alice.asc"));
+alice.setNoPassphrase(true);
+```
+
+Or when loading the `Key' like this:
+```java
+Key alice = new Key(new File("/path/to/alice.asc"), Key.NO_PASSPHRASE);
 ```
 
 Setting Usage Flags

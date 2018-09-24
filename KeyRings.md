@@ -155,7 +155,9 @@ ring.load(new File("/path/to/carol.asc"));
 Setting Passphrases
 -------------------
 
-To use a secret key to sign a message when encrypting it, or to decrypt a message, you must supply its passphrase. The secret key material will be decrypted on the fly with the passphrase as its needed (so if it's never used, it will never be decrypted). However, once decrypted, the secret key material will be sitting around in memory until it gets garbage-collected by the JVM and overwritten by something else (so, potentially it may exist in memory for a very long time). Similarly, the passphrase you've supplied will sit in memory until the key associated with it is garbage-collected by the JVM and overwritten by something else. Neither the decrypted key nor the passphrase will be written to disk -- unless they're sent to swap by the OS.
+To use a secret key to sign a message when encrypting it, or to decrypt a message, you must supply its passphrase. The secret key material will be decrypted on the fly with the passphrase as it's needed (so if it's never used, it will never be decrypted). However, once decrypted, the secret key material will be sitting around in memory until it gets garbage-collected by the JVM and overwritten by something else (so, potentially it may exist in memory for a very long time). Similarly, if you provide the passphrase as a `String` object, it will sit in memory until the key associated with it is garbage-collected by the JVM and overwritten by something else. Neither the decrypted key nor the passphrase will be written to disk -- unless they're sent to swap by the OS.
+
+However, if you provide the passphrase as a `char[]` instead of as a `String`, the passphrase can be zeroed-out after it's used -- and JPGPJ will do that for you automatically if you call the `clearSecrets()` method of a `Subkey` (or set the passphrase to a different value). See the [[Cleaning up memory|KeyRings#cleaning-up-memory]] section for examples.
 
 ### On individual subkeys
 
@@ -199,9 +201,88 @@ Key alice = new Key(new File("/path/to/alice.asc"));
 alice.setNoPassphrase(true);
 ```
 
-Or when loading the `Key' like this:
+Or when loading the `Key` like this:
 ```java
 Key alice = new Key(new File("/path/to/alice.asc"), Key.NO_PASSPHRASE);
+```
+
+### Cleaning up memory
+
+The best way to provide a passphrase to JPGPJ is as a `char[]`, rather than as a `String` -- that way, the `char[]` can be zeroed-out after use. If you call the `clearSecrets()` method of a `Decryptor`, `Encryptor`, `Ring`, `Key`, or `Subkey`, JPGPJ will zero-out the `char[]` passphrases you supplied for the subkeys (as well as release the secret-key material cached in memory for garbage collection), so that it cannot be recovered from memory later by an attacker.
+
+Here's an example of decrypting a file, and then calling `clearSecrets()` to zero-out the passphrase:
+```java
+Key key = new Key(new File("path/to/alice.asc"));
+Decryptor decryptor = new Decryptor(key);
+char[] passphrase = ... // load this as a char[] from some source
+try {
+    key.setPassphraseChars(passphrase);
+    decryptor.decrypt(
+        new File("path/to/ciphertext.txt.gpg"),
+        new File("path/back-to/plaintext.txt")
+    );
+} finally {
+    key.clearSecrets();
+}
+```
+
+Or another example, where `clearSecrets()` is called after decryption if the decryptor was successfully constructed, otherwise the passphrase is zeroed-out manually:
+```java
+Decryptor decryptor = null;
+char[] passphrase = ... // load this as a char[] from some source
+try {
+    decryptor = new Decryptor(
+        new Key(new File("path/to/my/keys/alice-pub.gpg")),
+        new Key(new File("path/to/my/keys/bob-sec.gpg"), passphrase)
+    );
+    decryptor.decrypt(
+        new File("path/to/ciphertext.txt.gpg"),
+        new File("path/back-to/plaintext.txt")
+    );
+} finally {
+    if (decryptor != null)
+        decryptor.clearSecrets();
+    else
+        Arrays.fill(passphrase, (char) 0);
+}
+```
+
+Or another example, where the passphrase is always just manually zeroed-out after signing the new encrypted file:
+```java
+char[] passphrase = ... // load this as a char[] from some source
+try {
+    new Encryptor(
+        new Key(new File("path/to/my/keys/alice-sec.gpg"), passphrase),
+        new Key(new File("path/to/my/keys/bob-pub.gpg"))
+    ).encrypt(
+        new File("path/to/plaintext.txt"),
+        new File("path/to/ciphertext.txt.gpg")
+    );
+} finally {
+    Arrays.fill(passphrase, (char) 0);
+}
+```
+
+If your own application caches a `Key` or  `Ring` (or `Encryptor` or `Decryptor`) in memory with passphrases set, it would be best to try to call `clearSecrets()` if possible before your application shuts down (or releases the cached keys). While there's no mechanism in java to guarantee that shut-down or clean-up logic is always run, adding `clearSecrets()` to your application's usual shut-down/clean-up logic will at least allow cached `char[]` passphrases to be zeroed under ideal conditions.
+
+For example, you might have a Spring service that caches a `Ring`, and implements Spring `InitializingBean` and `DisposableBean` interfaces to set up and shut down the service. In that case, call `clearSecrets()` in the shut-down method to zero-out any cached passphrases:
+```java
+public class MyService implements InitializingBean, DisposableBean {
+    private Ring ring;
+
+    public void afterPropertiesSet() throws Exception {
+        char[] passphrase = ... // load this as a char[] from some source
+        ring = new Ring(
+            new Key(new File("path/to/my/keys/alice-sec.gpg"), passphrase),
+            new Key(new File("path/to/my/keys/bob-pub.gpg"))
+        );
+    }
+
+    public void destroy() throws Exception {
+        if (ring != null)
+            ring.clearSecrets();
+    }
+}
 ```
 
 Setting Usage Flags

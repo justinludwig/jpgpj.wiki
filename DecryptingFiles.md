@@ -163,6 +163,7 @@ decryptor.decrypt(
     new File("path/to/plaintext.txt")
 );
 ```
+
 If you were to set up the `Decryptor` with Alice's secret key and Bob's public key (like most of the examples on this page), and also supply the `Decryptor` with a `symmetricPassphrase`, it will attempt to decrypt the message with Alice's key if the message was encrypted for Alice's key; but if the message was not encrypted with Alice's key, it will attempt to decrypt the message with the provided passphrase (and then verify the message's signature with either Alice's key or Bob's key):
 ```java
 Decryptor decryptor = new Decryptor(
@@ -174,6 +175,22 @@ decryptor.decrypt(
     new File("path/to/ciphertext.txt.gpg"),
     new File("path/to/plaintext.txt")
 );
+```
+
+Also, if you're able to load the passphrase as a `char[]` instead of as a `String`, you can zero-out the `char[]` after decryption by calling the `clearSecrets()` method of the decryptor:
+```java
+Decryptor decryptor = new Decryptor();
+try {
+    decryptor.setVerificationRequired(false);
+    char[] passphrase = ... // load this as a char[] from some source
+    decryptor.setSymmetricPassphraseChars(passphrase);
+    decryptor.decrypt(
+        new File("path/to/ciphertext.txt.gpg"),
+        new File("path/to/plaintext.txt")
+    );
+} finally {
+    decryptor.clearSecrets();
+}
 ```
 
 Supported Decryption Algorithms

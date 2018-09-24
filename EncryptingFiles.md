@@ -13,7 +13,7 @@ Encryptor encryptor = new Encryptor(
 );
 ```
 
-Note that you need to first [[supply the passphrase|KeyRings#Setting Passphrases]] for a secret key before using it to sign or decrypt a message. In the above example, the passphrase `password123` was supplied to the `Key` constructor for Alice's key (which will be used as the passphrase for all of that key's subkeys).
+Note that you need to first [[supply the passphrase|KeyRings#setting-passphrases]] for a secret key before using it to sign or decrypt a message. In the above example, the passphrase `password123` was supplied to the `Key` constructor for Alice's key (which will be used as the passphrase for all of that key's subkeys).
 
 Encrypting Files
 ----------------
@@ -225,6 +225,21 @@ If you wish, you can customize the key-derivation algorithm and work factor for 
 gpg --symmetric --s2k-cipher-algo AES128 --s2k-digest-algo SHA512 \
     --s2k-mode 3 --s2k-count 65011712 \
     --output path/to/ciphertext.txt.gpg path/to/plaintext.txt
+```
+
+Also, if you're able to load the passphrase as a `char[]` instead of as a `String`, you can zero-out the `char[]` after encryption by calling the `clearSecrets()` method of the encryptor:
+```java
+Encryptor encryptor = new Encryptor();
+try {
+    char[] passphrase = ... // load this as a char[] from some source
+    encryptor.setSymmetricPassphraseChars(passphrase);
+    encryptor.encrypt(
+        new File("path/to/plaintext.txt"),
+        new File("path/to/ciphertext.txt.gpg")
+    );
+} finally {
+    encryptor.clearSecrets();
+}
 ```
 
 Supported Encryption Algorithms

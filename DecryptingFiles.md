@@ -123,7 +123,18 @@ If you do not explicitly set the `Decryptor` object's `verificationRequired` pro
 
 ### Limiting the verification keys
 
-To allow only a subset of keys on a ring to be used for verification, you must explicitly turn off the `forVerification` flags of the keys for which you don't want to use for verification:
+To limit only a subset of the keys on a ring to be used for verification, you must explicitly turn off the `forVerification` flags of the keys for which you don't want to use for verification. A convenient way to do this is to load keys that you only want to decrypt with via the `KeyForDecryption` class -- this will ensure that the loaded key is used only for decryption, and not for verification:
+```java
+Decryptor decryptor = new Decryptor(
+    new KeyForDecryption(new File("/path/to/alice-sec.gpg"), "password123"),
+    new KeyForVerification(new File("/path/to/bob-pub.gpg"))
+).decrypt(
+    new File("path/to/ciphertext.txt.gpg"),
+    new File("path/to/plaintext.txt")
+);
+```
+
+Alternately, you can loop through all the subkeys on a ring and manipulate their `forVerification` flag individually:
 ```java
 Decryptor decryptor = new Decryptor(
     new Key(new File("/path/to/alice-sec.gpg"), "password123"),
@@ -140,6 +151,20 @@ decryptor.decrypt(
 In the above example, we load Alice's secret key and Bob's public key, and then turn off the `forVerification` flag on Alice's subkeys -- so the `Decryptor` will attempt to decrypt files with Alice's key, and verify that they were signed by Bob. In GnuPG, you might accomplish something similar by limiting the keys in your keystore to only Alice's and Bob's (or specifying a custom keyring with `--no-default-keyring --keyring path/to/keyring.gpg`), and marking Alice's key as never trusted.
 
 See [[KeyRings#setting-usage-flags]] for further details on subkey usage flags.
+
+Filling In Usage Flags
+----------------------
+
+To decrypt messages with a key that does not have usage flags set (or has usage flags set differently than are actually used), you can use the `KeyForDecryption` subclass of the `Key` class to load the key and automatically flag all of its subkeys for (and only for) decryption. You can also use the `KeyForVerification` subclass of the `Key` class to load a key and automatically flag all of its subkeys for (and only for) verification. The following example will always only use Alice's secret key for decryption, and Bob's key for verification, regardless of the keys' embedded usage flags:
+```java
+Decryptor decryptor = new Decryptor(
+    new KeyForDecryption(new File("/path/to/alice-sec.gpg"), "password123"),
+    new KeyForVerification(new File("/path/to/bob-sec.gpg"))
+).decrypt(
+    new File("path/to/ciphertext.txt.gpg"),
+    new File("path/to/plaintext.txt")
+);
+```
 
 Compression Options
 -------------------
@@ -233,24 +258,18 @@ See [[KeyRings#setting-passphrases]] for instructions on how to set the passphra
 
 #### Decryption subkey not flagged
 
-Another reason a `DecryptionException` may be raised is that the message was encrypted with a subkey not flagged for encryption/decryption usage. When attempting to decrypt a message, JPGPJ will log an `INFO` level message of "not using decryption key [subkey flags and short ID]" for every subkey that could be used to decrypt the message but either doesn't have its passphrase set, or isn't flagged for decryption. If you see this log message, and you have set a passphrase for the subkey, try explicitly setting the `forDecryption` flag on the subkey.
+Another reason a `DecryptionException` may be raised is that the message was encrypted with a subkey not flagged for encryption/decryption usage. When attempting to decrypt a message, JPGPJ will log an `INFO` level message of "not using decryption key [subkey flags and short ID]" for every subkey that could be used to decrypt the message but either doesn't have its passphrase set, or isn't flagged for decryption. If you see this log message, and you have set a passphrase for the subkey, try explicitly setting the `forDecryption` flag on the subkey; or, alternately, using the `KeyForDecryption` class to load the key, which will automatically set the `forDecryption` flag on all subkeys that possibly could be used for decryption.
 
-The following example shows how to turn on the `forDecryption` flag for each subkey of Alice's secret key:
+The following example shows how to use the `KeyForDecryption` class to load Alice's secret key (and use it exclusively for decryption), and the `KeyForVerification` class to load Bob's public key (and use it exclusively for verification):
 ```java
 Decryptor decryptor = new Decryptor(
-    new Key(new File("/path/to/alice-sec.gpg"), "password123"),
-    new Key(new File("/path/to/bob-pub.gpg"))
-);
-for (Key key: decryptor.getRing().findAll("alice"))
-    for (Subkey subkey: key.getSubkeys())
-        subkey.setForDecryption(true);
-decryptor.decrypt(
+    new KeyForDecryption(new File("/path/to/alice-sec.gpg"), "password123"),
+    new KeyForVerification(new File("/path/to/bob-pub.gpg"))
+).decrypt(
     new File("path/to/ciphertext.txt.gpg"),
     new File("path/to/plaintext.txt")
 );
 ```
-
-You normally don't have to manipulate the `forDecryption` subkey flag, but you may have to if an unconventional subkey was used to encrypt the message. See [[KeyRings#setting-usage-flags]] for further details on subkey usage flags.
 
 #### Symmetric passphrase not set
 
@@ -286,9 +305,18 @@ Another reason a `VerificationException` may be raised is that the message was s
 
 #### Verification subkey not flagged
 
-Another reason a `VerificationException` may be raised is that the message was signed with a subkey not flagged for signing/verification usage. When attempting to verify a message, JPGPJ will log an `INFO` level message of "not using verification key [subkey flags and short ID]" for every subkey that could be used to verify the message but isn't flagged for verification. If you see this log message, make sure you're not explicitly turning off the `forVerification` flag on the subkey.
+Another reason a `VerificationException` may be raised is that the message was signed with a subkey not flagged for signing/verification usage. When attempting to verify a message, JPGPJ will log an `INFO` level message of "not using verification key [subkey flags and short ID]" for every subkey that could be used to verify the message but isn't flagged for verification. If you see this log message, try explicitly setting the `forDecryption` flag on the subkey; or, alternately, using the `KeyForVerification` class to load the key, which will automatically set the `forVerification` flag on all subkeys that possibly could be used for verification.
 
-Normally JPGPJ will automatically turn on the `forVerification` flag for every subkey that you might use for verification, so it's probably the case that you're explicitly turning off the `forVerification` flag for this particular subkey. See the [[Limiting the verification keys|DecryptingFiles#limiting-the-verification keys]] section for an example of manipulating the `forVerification` flag of a subkey.
+The following example shows how to use the `KeyForDecryption` class to load Alice's secret key (and use it exclusively for decryption), and the `KeyForVerification` class to load Bob's public key (and use it exclusively for verification):
+```java
+Decryptor decryptor = new Decryptor(
+    new KeyForDecryption(new File("/path/to/alice-sec.gpg"), "password123"),
+    new KeyForVerification(new File("/path/to/bob-pub.gpg"))
+).decrypt(
+    new File("path/to/ciphertext.txt.gpg"),
+    new File("path/to/plaintext.txt")
+);
+```
 
 #### Bad message signature
 

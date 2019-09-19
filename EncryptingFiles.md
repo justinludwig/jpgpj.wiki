@@ -168,6 +168,20 @@ for (Key key: encryptor.getRing().findAll("bob"))
 
 See [[KeyRings#Setting Usage Flags]] for further details on subkey usage flags.
 
+Filling In Usage Flags
+----------------------
+
+To encrypt messages with a key that does not have usage flags set, you can use the `KeyForEncryption` subclass of the `Key` class to load the key and automatically flag its subkey most likely to be meant for encryption as such; and for signing, use the `KeyForSigning` subclass to load a key and automatically flag its subkey most likely to meant for signing as such. The following example will, if no usage flags have been set for Alice's key, select her subkey most likely to meant to be used for signing, and use it for signing; and if no usage flags have been set for Bob's key, select his subkey most likely to be meant to be used for encryption, and use it for encryption:
+```java
+Decryptor decryptor = new Decryptor(
+    new KeyForSigning(new File("/path/to/alice-sec.gpg"), "password123"),
+    new KeyForEncryption(new File("/path/to/bob-sec.gpg"))
+).decrypt(
+    new File("path/to/ciphertext.txt.gpg"),
+    new File("path/to/plaintext.txt")
+);
+```
+
 Compression Options
 -------------------
 

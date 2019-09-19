@@ -294,13 +294,32 @@ When using a key for signing that has multiple signing subkeys flagged as `forSi
 
 You can also turn off the usage of a subkey for signing, verification, encryption, or decryption completely (for example if you load a key into a keyring for the exclusive purpose of using it to encrypt a message but not sign it, or vice versa) by manipulating these `forSigning`, `forVerification`, `forEncryption`, and `forDecryption` flags via their getters and setters (ie `isForSigning()`, `setForSigning()`, etc).
 
+Alternately, you can use the following `Key` subclasses as a convenient way to designate the usage for a key:
+* `KeyForSigning`: turns off the `forVerification`, `forEncryption`, and `forDecryption` flags for each subkey, and ensures that at least one subkey has the `forSigning` flag turned on
+* `KeyForVerification`: turns off the `forSigning`, `forEncryption`, and `forDecryption` flags for each subkey, and turns on the `forVerification` flag of each subkey
+* `KeyForEncryption`: turns off the `forSigning`, `forVerification`, and `forDecryption` flags for each subkey, and ensures that at least one subkey has the `forEncryption` flag turned on
+* `KeyForDecryption`: turns off the `forSigning`, `forVerification`, and `forEncryption` flags for each subkey, and turns on the `forDecryption` flag of each subkey
+
 ### Prevent a key from being used for encryption
 
-For example, say you want to encrypt a message for Alice and Bob, and sign it as Carol -- but not encrypt it for Carol. If you load Alice and Bob's public keys, and Carol's secret key, into a ring like this:
+For example, say you want to encrypt a message for Alice and Bob, and sign it as Carol -- but not encrypt it for Carol. You could use the `KeyForEncryption` class to load Alice and Bob's public keys, and the `KeyForSinging` class to load Carol's secret key:
+```java
+new Encryptor(
+    new KeyForEncryption(new File("/path/to/alice-pub.asc")),
+    new KeyForEncryption(new File("/path/to/bob-pub.asc")),
+    new KeyForSigning(new File("/path/to/carol.asc", "hunter2"))
+).encrypt(
+    new File("path/to/plaintext.txt"),
+    new File("path/to/ciphertext.txt.gpg")
+);
+```
+
+Alternately, if you load Alice and Bob's public keys, and Carol's secret key, into a ring like this:
 ```java
 Ring ring = new Ring(
-    new Key(new File("/path/to/alice-bob-pub.asc")),
-    new Key(new File("path/to/carol.asc"), "hunter2")
+    new Key(new File("/path/to/alice-pub.asc")),
+    new Key(new File("/path/to/bob-pub.asc")),
+    new Key(new File("/path/to/carol.asc"), "hunter2")
 );
 ```
 You can turn off the `forEncryption` usage of Carol's key like this:
@@ -309,7 +328,7 @@ for (Key key: ring.findAll("carol"))
     for (Subkey subkey: key.getSubkeys())
         subkey.setForEncryption(false);
 ```
-Then when you use this ring to encrypt a message, it will be encrypted for just Alice and Bob, not Carol (but still will be signed by Carol):
+Then when you use the ring to encrypt a message, it will be encrypted for just Alice and Bob, not Carol (but still will be signed by Carol):
 ```java
 new Encryptor(ring).encrypt(
     new File("path/to/plaintext.txt"),
@@ -319,12 +338,24 @@ new Encryptor(ring).encrypt(
 
 ### Prevent a key from being used for verification
 
-As another example, say you had the secret keys for Alice and Bob, and wanted to use them to decrypt a message, but not trust Alice or Bob's signing of the message (instead, require that Carol had signed the message). If you loaded Alice and Bob's secret keys, and Carol's public key, into a ring like this:
+As another example, say you had the secret keys for Alice and Bob, and wanted to use them to decrypt a message, but not trust Alice or Bob's signing of the message (instead, require that Carol had signed the message). You could the `KeyForDecryption` class to load Alice and Bob's secret keys, and the `KeyForVerification` class to load Carol's public key:
+```java
+new Decryptor(
+    new KeyForDecryption(new File("/path/to/alice.asc"), "password123"),
+    new KeyForDecryption(new File("/path/to/bob.asc"), "b0bru1z!"),
+    new KeyForVerification(new File("/path/to/carol-pub.asc"))
+).decrypt(
+    new File("path/to/ciphertext.txt.gpg"),
+    new File("path/to/plaintext.txt")
+);
+```
+
+Alternately, if you load Alice and Bob's secret keys, and Carol's public key, into a ring like this:
 ```java
 Ring ring = new Ring(
     new Key(new File("/path/to/alice.asc"), "password123"),
     new Key(new File("/path/to/bob.asc"), "b0bru1z!"),
-    new Key(new File("path/to/carol-pub.asc"))
+    new Key(new File("/path/to/carol-pub.asc"))
 );
 ```
 You can turn off the `forVerification` usage of Alice and Bob's keys like this:
@@ -334,7 +365,7 @@ for (Key key: ring.getKeys())
         for (Subkey subkey: key.getSubkeys())
             subkey.setForVerification(false);
 ```
-Then when you use this ring to decrypt a message, it will be able to decrypt a message encrypted for either Alice or Bob, but will verify that it was signed only by Carol:
+Then when you use this ring to decrypt a message, JPGPJ will be able to decrypt a message encrypted for either Alice or Bob, but will verify that it was signed by Carol:
 ```java
 new Decryptor(ring).decrypt(
     new File("path/to/ciphertext.txt.gpg"),

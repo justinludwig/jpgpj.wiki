@@ -30,7 +30,18 @@ gpg --sign --local-user alice --local-user bob \
 
 ### Limiting the encryption keys
 
-To encrypt a message with just a subset of the keys on a ring, you must explicitly turn off the `forEncryption` flags of the keys for which you don`t want to encrypt:
+To encrypt a message with just a subset of the keys on a ring, you must explicitly turn off the `forEncryption` flags of the keys for which you don`t want to encrypt. A convenient way to do this is load keys that you only want to sign with via the `KeyForSigning` class -- this will ensure that the loaded key is used only for signing, and not for encryption:
+```java
+Encryptor encryptor = new Encryptor(
+    new KeyForSigning(new File("/path/to/alice-sec.gpg"), "password123"),
+    new KeyForEncryption(new File("/path/to/bob-pub.gpg"))
+).encrypt(
+    new File("path/to/plaintext.txt"),
+    new File("path/to/ciphertext.txt.gpg")
+);
+```
+
+Alternately, you can loop through all the subkeys on a ring and manipulate their `forEncryption` flag individually:
 ```java
 Encryptor encryptor = new Encryptor(
     new Key(new File("/path/to/alice-sec.gpg"), "password123"),
